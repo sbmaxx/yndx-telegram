@@ -126,9 +126,15 @@ if (process.env.NODE_ENV === 'production') {
             hookPath: '/yndx-stocks',
             secretToken: crypto.randomBytes(64).toString('hex'),
         },
-    }).then(() => console.log('launched')).catch(e => console.error(e));
+    }).then(() => console.log('launched')).catch(handleLaunchError);
 } else {
-    bot.launch().then(() => console.log('launched')).catch(e => console.error(e));
+    bot.launch().then(() => console.log('launched')).catch(handleLaunchError);
+}
+
+function handleLaunchError(error) {
+    console.error('Telegram launch failed', error?.code ?? error?.name ?? 'Unknown error');
+    // Let PM2 start a fresh process after a brief delay if Telegram is unavailable.
+    setTimeout(() => process.exit(1), 5000);
 }
 
 process.on('SIGINT', async () => {
