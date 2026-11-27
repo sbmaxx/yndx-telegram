@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "type": "commonjs",
   "repository": {
@@ -19,9 +19,8 @@
   "homepage": "https://github.com/sbmaxx/yndx-telegram#readme",
   "dependencies": {
     "dotenv": "^16.4.5",
-    "node-fetch": "^2.6.7",
-    "puppeteer": "22.8.2",
-    "telegraf": "^4.7.0"
+    "node-telegram-bot-api": "2.5.0",
+    "puppeteer": "22.8.2"
   },
   "private": true
 }
