@@ -1,6 +1,9 @@
 # yndx-telegram
 
 ## Installation
+
+Install Node.js 22.12 or later. On Linux, install `unzip` so Puppeteer can unpack Chrome.
+
 ```bash
 git clone https://github.com/sbmaxx/yndx-telegram.git
 cd yndx-telegram
@@ -12,7 +15,7 @@ Get token — https://core.telegram.org/bots#how-do-i-create-a-bot, save token t
 
 ## Running
 
-Use Node.js 18.2 or later. To run the bot with long polling:
+Start PM2 with the same Node.js version used to install the bot. To run directly with long polling:
 
 ```bash
 TELEGRAM_TRANSPORT=polling node index.js
