@@ -30,6 +30,10 @@ function getOrderForUserId(userId) {
 function getCardUrl(user, command) {
     const url = new URL('https://sbmaxx.github.io/yndx/');
     url.searchParams.set('r', String(Math.random()));
+    if (command === 'img') {
+        url.searchParams.set('order', 'ydex,usd');
+        return url.href;
+    }
     if (user.is_premium) url.searchParams.set('premium', '1');
     if (user.id === users.xxxxxx) url.searchParams.set('percents', '1');
     if (user.id === users.ternos) url.searchParams.set('typo', '1');
