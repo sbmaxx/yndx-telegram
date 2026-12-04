@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { createBot } = require('../index');
+const { createBot, getCardUrl } = require('../index');
 
 const username = 'quotes_test_bot';
 const sender = { id: 1, is_bot: false, first_name: 'Test' };
@@ -16,6 +16,15 @@ function command(text, id) {
 function ok(result) {
     return Response.json({ ok: true, result });
 }
+
+test('/img keeps the same tickers and adds the badge only for Telegram Premium', () => {
+    const regular = new URL(getCardUrl(sender, 'img')).searchParams;
+    const premium = new URL(getCardUrl({ ...sender, is_premium: true }, 'img')).searchParams;
+    assert.equal(regular.get('order'), 'ydex,usd');
+    assert.equal(premium.get('order'), regular.get('order'));
+    assert.equal(regular.has('premium'), false);
+    assert.equal(premium.get('premium'), '1');
+});
 
 test('polling resumes after retry_after, routes the addressed command and replies with available quotes', async t => {
     t.mock.method(globalThis, 'fetch', async () => Response.json({ quoteResponse: { result: [
