@@ -17,13 +17,13 @@ function ok(result) {
     return Response.json({ ok: true, result });
 }
 
-test('/img keeps the same tickers and adds the badge only for Telegram Premium', () => {
+test('/img requests the same unbadged card regardless of Telegram Premium', () => {
     const regular = new URL(getCardUrl(sender, 'img')).searchParams;
     const premium = new URL(getCardUrl({ ...sender, is_premium: true }, 'img')).searchParams;
     assert.equal(regular.get('order'), 'ydex,usd');
     assert.equal(premium.get('order'), regular.get('order'));
     assert.equal(regular.has('premium'), false);
-    assert.equal(premium.get('premium'), '1');
+    assert.equal(premium.has('premium'), false);
 });
 
 test('polling resumes after retry_after, routes the addressed command and replies with available quotes', async t => {
