@@ -3,41 +3,11 @@ const { once } = require('node:events');
 const { Bot, InputFile } = require('node-telegram-bot-api');
 const { createWebhookServer, run } = require('node-telegram-bot-api/node');
 const puppeteer = require('puppeteer');
-const jokes = require('./jokes.json');
-const users = require('./users');
 
-const clubs = {
-    ydex: true,
-    nbis: [users.vadimP, users.mfurzikov, users.sbmaxx, users.xxxxxx, users.igorS, users.vitaly, users.ternos],
-    moex: true,
-    oil: true,
-    usd: true,
-    eur: true,
-    cny: [users.vitaly, users.mfurzikov, users.igorS, users.nikitaP],
-    thb: [users.nazarkin],
-    kzt: [users.nazarkin],
-    rsd: [users.luckjanov],
-    sbux: [users.bstrukov],
-};
-
-function getOrderForUserId(userId) {
-    if (userId === users.vitaly) {
-        return ['ydex', 'nbis', 'moex', 'oil', 'eur', 'usd', 'cny'];
-    }
-    return Object.keys(clubs).filter(ticker => clubs[ticker] === true || clubs[ticker].includes(userId));
-}
-
-function getCardUrl(user, command) {
+function getCardUrl() {
     const url = new URL('https://sbmaxx.github.io/yndx/');
     url.searchParams.set('r', String(Math.random()));
-    if (command === 'img') {
-        url.searchParams.set('order', 'ydex,usd');
-        return url.href;
-    }
-    if (user.id === users.xxxxxx) url.searchParams.set('percents', '1');
-    if (user.id === users.ternos) url.searchParams.set('typo', '1');
-    if (command === 'bee') url.searchParams.set('bee', '1');
-    url.searchParams.set('order', getOrderForUserId(user.id).join(','));
+    url.searchParams.set('order', 'ydex,usd');
     return url.href;
 }
 
@@ -78,75 +48,28 @@ async function getImage(url) {
     }
 }
 
-function formatQuotes(quotes, userId) {
-    const byTicker = new Map();
-    for (const quote of quotes) {
-        if (typeof quote?.ticker === 'string') byTicker.set(quote.ticker.toLowerCase(), quote);
-    }
-    const rows = [];
-    for (const ticker of getOrderForUserId(userId)) {
-        const quote = byTicker.get(ticker);
-        const price = quote?.regularMarketPrice ?? quote?.marketPrice;
-        if (!Number.isFinite(price)) continue;
-
-        const percent = quote.regularMarketChangePercent;
-        let change = '—';
-        if (Number.isFinite(percent)) {
-            const rounded = percent.toFixed(2);
-            change = (Number(rounded) > 0 ? '+' : '') + rounded.replace('-', '−') + '%';
-        }
-        rows.push(`| ${ticker.toUpperCase().padEnd(6)} | ${price.toFixed(2).padStart(8)} | ${change.padStart(6)} |`);
-    }
-    if (!rows.length) throw new Error('No quotes available');
-    const line = '+--------+----------+--------+';
-    return [line, '| Ticker | Price    | Change |', line, ...rows, line].join('\n');
-}
-
 function logError(action, error) {
     // Telegram request URLs may contain the bot token.
     console.error(action, error?.errorCode ?? error?.cause?.code ?? error?.code ?? error?.name ?? 'Unknown error');
 }
 
-function createBot(token, options) {
+function createBot(token, options, renderImage = getImage) {
     const bot = new Bot(token, options);
-    for (const command of ['img', 'bee']) {
-        bot.command(command, async ctx => {
-            if (!ctx.message?.from) return;
-            let image;
-            try {
-                image = await getImage(getCardUrl(ctx.from, command));
-            } catch (error) {
-                logError('Card render failed /' + command, error);
-                const joke = jokes[Math.floor(Math.random() * jokes.length)];
-                return ctx.reply(command === 'bee'
-                    ? 'Камера снова не работает, поэтому почитайте «смешную» шутку:\n\n' + joke
-                    : 'Не удалось получить карточку с котировками. Попробуйте ещё раз чуть позже.');
-            }
-            await ctx.api.sendPhoto({
-                chat_id: ctx.chatId,
-                message_thread_id: ctx.message.is_topic_message ? ctx.message.message_thread_id : undefined,
-                photo: new InputFile(image, { filename: command + '.png', contentType: 'image/png' }),
-            });
-            console.info('Telegram sent /' + command);
-        });
-    }
-
-    bot.command('wazzup', async ctx => {
+    bot.command('img', async ctx => {
         if (!ctx.message?.from) return;
-        let table;
+        let image;
         try {
-            const response = await fetch('https://rozhdestvenskiy.ru/yndx-stock-server', {
-                signal: AbortSignal.timeout(20000),
-            });
-            if (!response.ok) throw new Error('Quotes HTTP ' + response.status);
-            const data = await response.json();
-            table = formatQuotes(data.quoteResponse.result, ctx.from.id);
+            image = await renderImage(getCardUrl());
         } catch (error) {
-            logError('Quote lookup failed', error);
-            return ctx.reply('Не удалось получить котировки. Попробуйте ещё раз чуть позже.');
+            logError('Card render failed /img', error);
+            return ctx.reply('Не удалось получить карточку с котировками. Попробуйте ещё раз чуть позже.');
         }
-        await ctx.reply(table, { entities: [{ type: 'pre', offset: 0, length: table.length }] });
-        console.info('Telegram sent /wazzup');
+        await ctx.api.sendPhoto({
+            chat_id: ctx.chatId,
+            message_thread_id: ctx.message.is_topic_message ? ctx.message.message_thread_id : undefined,
+            photo: new InputFile(image, { filename: 'img.png', contentType: 'image/png' }),
+        });
+        console.info('Telegram sent /img');
     });
     bot.catch(error => logError('Telegram command failed', error));
     return bot;
